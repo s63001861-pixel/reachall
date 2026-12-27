@@ -1,0 +1,14 @@
+{
+ "learning": {
+  "answered_first_message": 0.495,
+  "messages_per_buyer": 1.87
+ },
+ "fixed_email_sms_whatsapp": {
+  "answered_first_message": 0.268,
+  "messages_per_buyer": 2.26
+ },
+ "fixed_whatsapp_email_sms": {
+  "answered_first_message": 0.42,
+  "messages_per_buyer": 1.99
+ }
+}
