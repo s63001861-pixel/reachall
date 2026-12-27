@@ -1,0 +1,340 @@
+{
+  "id": "reachallEvents01",
+  "name": "ReachAll: alerts to the team",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "b1",
+      "name": "ReachAll event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reachall",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "reachall"
+    },
+    {
+      "id": "b2",
+      "name": "Check signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst { timestamp = '', payload = '', signature = '' } = $input.first().json.body ?? {};\nconst want = crypto.createHmac('sha256', $env.N8N_SIGNING_SECRET).update(`${timestamp}.${payload}`).digest('hex');\nconst a = Buffer.from(want), b = Buffer.from(String(signature));\nconst fresh = Math.abs(Date.now() / 1000 - Number(timestamp)) < 300;\nif (!(fresh && a.length === b.length && crypto.timingSafeEqual(a, b))) return [{ json: { valid: false } }];\nreturn [{ json: { valid: true, ...JSON.parse(payload) } }];"
+      }
+    },
+    {
+      "id": "b3",
+      "name": "Genuine?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b4",
+      "name": "Accept",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        -120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":true}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "b5",
+      "name": "Refuse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"ok\":false}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "b6",
+      "name": "Recall finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ $json.event }}",
+              "rightValue": "recall.closed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b7",
+      "name": "Get the proof summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -220
+      ],
+      "parameters": {
+        "url": "={{ $env.REACHALL_URL }}/api/automation/recalls/{{ $json.recall_id }}/summary",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Automation-Key",
+              "value": "={{ $env.AUTOMATION_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "b8",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "const e = $('Check signature').first().json;\nconst s = $input.first().json;\nconst text = {\n  'batch.alarm': () => `Batch ${e.batch} looks unsafe: ${e.complaints} complaints, about ${e.expected} expected. Open ReachAll to review it.`,\n  'recall.launched': () => `Recall started for batch ${e.batch} (${e.severity}). ${e.buyers} buyers are being contacted.`,\n  'case.escalated': () => `Call needed: buyer case ${e.case_id} gave no proof after ${e.attempts} messages.`,\n  'recall.closed': () => `Recall of batch ${s.batch} is finished: ${s.safe} of ${s.buyers} buyers safe, record ${s.ledger?.ok ? 'intact' : 'DAMAGED'}.`,\n}[e.event];\nreturn [{ json: { text: text ? text() : `Unknown event ${e.event}`, urgent: e.event !== 'recall.closed', ledger_head: e.ledger_head } }];"
+      }
+    },
+    {
+      "id": "b9",
+      "name": "Team chat set?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ !!$env.TEAM_WEBHOOK_URL }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b10",
+      "name": "Post to team chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        -220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TEAM_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text, content: $json.text }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "ReachAll event": {
+      "main": [
+        [
+          {
+            "node": "Check signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature": {
+      "main": [
+        [
+          {
+            "node": "Genuine?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Genuine?": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept": {
+      "main": [
+        [
+          {
+            "node": "Recall finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recall finished?": {
+      "main": [
+        [
+          {
+            "node": "Get the proof summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the proof summary": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Team chat set?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Team chat set?": {
+      "main": [
+        [
+          {
+            "node": "Post to team chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
