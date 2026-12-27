@@ -8,6 +8,8 @@
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB)
 ![n8n](https://img.shields.io/badge/n8n-workflows-EA4B71)
 
+**Live demo: https://reachall-v7dh.onrender.com** (free hosting, so the first visit can take about a minute)
+
 ![A recall running on the live wall](docs/demo.gif)
 
 ## Contents
@@ -28,7 +30,6 @@
 - [Deploy](#deploy)
 - [Tests](#tests)
 - [Project layout](#project-layout)
-- [Limits](#limits)
 
 ## The problem
 
@@ -154,7 +155,7 @@ Each wait is 1.5 times the one before. No case gets more than 10 messages. In th
 
 ## Machine learning
 
-Four small models, each with the number it was measured at.
+Each part with the number it was measured at.
 
 | Model | Job | Result | Measured on |
 |---|---|---|---|
@@ -249,8 +250,6 @@ For live refunds, point the Razorpay webhook at `/api/webhooks/razorpay` with th
 
 ## Deploy
 
-(https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/s63001861-pixel/reachall)
-
 [`render.yaml`](render.yaml) sets up one free web service from the Dockerfile with `PUBLIC_DEMO=1`. Free instances sleep when idle, so the first visit can take about a minute, and the demo data starts fresh after each restart.
 
 ## Tests
@@ -272,4 +271,3 @@ frontend/src/     console, buyer page, demo shop
 ml/               training and evaluation scripts
 n8n/              importable workflows
 ```
-
