@@ -249,7 +249,7 @@ For live refunds, point the Razorpay webhook at `/api/webhooks/razorpay` with th
 
 ## Deploy
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/s63001861-pixel/reachall)
+(https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/s63001861-pixel/reachall)
 
 [`render.yaml`](render.yaml) sets up one free web service from the Dockerfile with `PUBLIC_DEMO=1`. Free instances sleep when idle, so the first visit can take about a minute, and the demo data starts fresh after each restart.
 
@@ -273,11 +273,3 @@ ml/               training and evaluation scripts
 n8n/              importable workflows
 ```
 
-## Limits
-
-- Not yet tried on real phone photos or real buyers. Demo buyers are simulated, and the photo accuracy above is on drawn images.
-- A correct photo shows the buyer took a new picture. It does not prove the product was destroyed.
-- A cropped copy of a photo may pass the reuse check, though it still needs the right code.
-- The hash chain cannot stop someone who rewrites the whole table; the hash sent outside is the defence.
-- SMS and WhatsApp are simulated. Razorpay is test mode only.
-- Runs as a single server process, because the demo clock and delivery loop live inside it.
