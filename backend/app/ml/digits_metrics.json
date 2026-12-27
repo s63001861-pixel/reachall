@@ -1,0 +1,17 @@
+{
+ "digit_test_accuracy": 0.9928,
+ "digit_test_images": 10000,
+ "photos_clean": {
+  "photos": 500,
+  "whole_code_correct": 0.924,
+  "read_confidently": 0.844,
+  "confident_but_wrong": 0.018957345971563982
+ },
+ "photos_blurry": {
+  "photos": 500,
+  "whole_code_correct": 0.922,
+  "read_confidently": 0.83,
+  "confident_but_wrong": 0.01927710843373494
+ },
+ "note": "Photos are computer-drawn scenes with real handwritten test digits, not real phone photos."
+}
