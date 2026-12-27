@@ -1,0 +1,41 @@
+# docker compose up --build              app + Postgres
+# docker compose --profile n8n up        the same, plus n8n on http://localhost:5678
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: reachall
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-reachall-local}
+      POSTGRES_DB: reachall
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reachall"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://reachall:${DB_PASSWORD:-reachall-local}@db:5432/reachall
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [uploads:/data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  n8n:
+    image: n8nio/n8n:2.30.0
+    profiles: [n8n]
+    environment:
+      REACHALL_URL: http://app:8000
+      AUTOMATION_KEY: ${AUTOMATION_KEY:-}
+      N8N_SIGNING_SECRET: ${N8N_SIGNING_SECRET:-}
+      TEAM_WEBHOOK_URL: ${TEAM_WEBHOOK_URL:-}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+    ports: ["127.0.0.1:5678:5678"]
+    volumes: [n8n:/home/node/.n8n, ./n8n:/workflows:ro]
+
+volumes: { db: {}, uploads: {}, n8n: {} }
